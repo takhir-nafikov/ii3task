@@ -1,12 +1,7 @@
 package org.ufku.ii3task
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -15,22 +10,21 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
     modifier: Modifier = Modifier,
     maxChars: Int = 2000,
-    onSend: (String, (String) -> Unit) -> Unit = { _, _ -> }
+    onSend: (String, (String) -> Unit) -> Unit = { _, _ -> },
+    onModelOneClick: () -> Unit = {},
+    onModelTwoClick: () -> Unit = {}
 ) {
     val focus = LocalFocusManager.current
     var inputText by rememberSaveable { mutableStateOf("") }
@@ -60,7 +54,13 @@ fun ChatScreen(
                 readOnly = true,
                 enabled = false,
                 minLines = 6,
-                maxLines = Int.MAX_VALUE
+                maxLines = Int.MAX_VALUE,
+                colors = OutlinedTextFieldDefaults.colors(
+                    disabledTextColor = Color(0xFF1A1A1A),
+                    disabledLabelColor = Color(0xFF0D47A1),
+                    disabledContainerColor = Color(0xFFE8EAF6),
+                    disabledBorderColor = Color(0xFF3F51B5)
+                )
             )
 
             // Поле ввода сообщения
@@ -105,6 +105,27 @@ fun ChatScreen(
                     }
                 }
             )
+
+            // Дополнительные кнопки
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = onModelOneClick,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Модель 4.5")
+                }
+
+                Button(
+                    onClick = onModelTwoClick,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Модель 4.6")
+                }
+            }
 
             // Кнопка отправки
             Row(

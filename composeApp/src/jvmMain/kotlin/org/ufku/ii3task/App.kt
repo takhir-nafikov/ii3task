@@ -15,12 +15,16 @@ fun App() {
     MaterialTheme {
         val scope = rememberCoroutineScope()
         val server = Server()
-        ChatScreen { userInput, setResponse ->
-            scope.launch {
-                val response = server.setRequest(userInput)
-                val text = response?.content ?: "Что то ничего не получили"
-                setResponse(text)
-            }
-        }
+        ChatScreen(
+            onSend = { userInput, setResponse ->
+                scope.launch {
+                    val response = server.setRequest(userInput)
+                    val text = response?.content ?: "Что то ничего не получили"
+                    setResponse(text)
+                }
+            },
+            onModelOneClick = { server.setGlm45Model() },
+            onModelTwoClick = { server.setGlm46Model() },
+        )
     }
 }

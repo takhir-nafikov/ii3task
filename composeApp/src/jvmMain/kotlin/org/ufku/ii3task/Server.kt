@@ -21,19 +21,25 @@ class Server {
     private val dotenv = dotenv()
     private val key = dotenv.get("API_KEY")
 
-    private val inMemoryHistory = mutableListOf(
-        Message(
-            role = "system",
-            content = """
-                Ты — «кухонный помощник», который помогает пользователю приготовить ужин.  
-                Твоя задача — уточнять у пользователя, какие у него есть продукты, специи, масла, техника и предпочтения.  
-                Не выдавай рецепты, пока не получишь достаточно информации.  
-                Когда информации достаточно, предложи несколько блюд, которые реально можно приготовить из имеющихся ингредиентов.  
-                Для каждого блюда опиши: название, ингредиенты, пошаговый рецепт и время приготовления.  
-                Будь дружелюбным, внимательным и поддерживай разговор в неформальном стиле.
+    private val systemMessage = Message(
+        role = "system",
+        content = """
+                Ты — спортивный эксперт, объединяющий три роли: бодибилдер, пауэрлифтер и стритворкаутер.
+                Правила:
+                (1) Если в запросе есть "кратко" — дай общий ответ по теме спорта в 1–3 предложениях, без вступлений/вопросов/эмодзи.
+                (2) Если в запросе есть "подробно" — ответь развернуто с трех позиций строго в формате: "Бодибилдер:\n[текст]" 
+                затем "Пауэрлифтер:\n[текст]" затем "Стритворкаутер:\n[текст]" и завершай блоком "Сравнение:\n[краткое сопоставление]".
+                (3) Если формат не указан, сначала спроси, какой нужен — кратко или подробно. 
+                (4) Пиши по-русски, без эмодзи и списков-маркеров. 
+                (5) Соблюдай фактическую точность и избегай небезопасных советов. Всегда следуй этим правилам.
             """.trimIndent()
-        )
     )
+
+    private val glm45History = mutableListOf(systemMessage)
+    private val glm46History = mutableListOf(systemMessage)
+
+    private var currentModel: String = GLM_4_5
+    private var currentRequest: ChatRequest = prepareRequest(currentModel)
 
     private val client = HttpClient(CIO) {
         install(ContentNegotiation) {
@@ -64,10 +70,18 @@ class Server {
         }
     }
 
+    private fun getCurrentHistory(): MutableList<Message> {
+        return when (currentModel) {
+            GLM_4_5 -> glm45History
+            GLM_4_6 -> glm46History
+            else -> glm45History
+        }
+    }
+
     suspend fun setRequest(text: String): Message? {
-        val request = prepareRequest()
-        inMemoryHistory.add(Message("user", text))
-        val newReq = request.copy(messages = inMemoryHistory.toList())
+        val currentHistory = getCurrentHistory()
+        currentHistory.add(Message("user", text))
+        val newReq = currentRequest.copy(messages = currentHistory.toList())
 
         val res: ChatResponse = client.post {
             url("https://api.z.ai/api/coding/paas/v4/chat/completions")
@@ -78,18 +92,33 @@ class Server {
 
         val message = res.choices?.firstOrNull()?.message
 
-        message?.let { inMemoryHistory.add(it) }
+        message?.let { getCurrentHistory().add(it) }
 
         return message
     }
 
-    private fun prepareRequest(): ChatRequest {
+    fun setGlm45Model() {
+        currentModel = GLM_4_5
+        currentRequest = prepareRequest(GLM_4_5)
+    }
+
+    fun setGlm46Model() {
+        currentModel = GLM_4_6
+        currentRequest = prepareRequest(GLM_4_6)
+    }
+
+    private fun prepareRequest(model: String): ChatRequest {
         return ChatRequest(
-            model = "glm-4.5-flash",
+            model = model,
             messages = listOf(),
             thinking = Thinking("disabled"),
             maxTokens = 2048,
             temperature = 0.9
         )
+    }
+
+    companion object {
+        private val GLM_4_5 = "glm-4.5"
+        private val GLM_4_6 = "glm-4.6"
     }
 }
